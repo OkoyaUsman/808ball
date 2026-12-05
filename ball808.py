@@ -43,8 +43,7 @@ import urllib.request
 
 from Crypto.Cipher import AES
 
-UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
-      "(KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36")
+UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36"
 API = "https://dapiab.aifvfjuf56juh.cfd"
 PLAYER_ORIGIN = "https://ppdd20.playaindg12.xyz/"
 DEFAULT_DOMAIN = "afr.808ball16.com"
@@ -54,7 +53,7 @@ NANOID_ALPHABET = "_-0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVW
 
 # match.state codes (observed): 0 scheduled, 1 live first half, 2 half time,
 # 3 live second half, 4 finished, ... treat any of these as "has play".
-LIVE_STATES = {1, 2, 3}
+LIVE_STATES = {1, 2, 3, 4}
 
 
 def http_get(url, referer, accept="application/json, text/plain, */*"):
