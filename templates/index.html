@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>808ball — fixtures</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif;
+           background: #0e1116; color: #e8eaf0; }
+    header { padding: 18px 22px; border-bottom: 1px solid #1f2630; display: flex;
+             align-items: baseline; gap: 14px; position: sticky; top: 0;
+             background: #0e1116; z-index: 5; }
+    header h1 { font-size: 18px; margin: 0; }
+    header .meta { color: #8b93a3; font-size: 13px; }
+    header a.refresh { margin-left: auto; color: #7ab3ff; text-decoration: none; font-size: 13px; }
+    .error { margin: 14px 22px; padding: 10px 14px; background: #3a1d22;
+             border: 1px solid #6e2b33; border-radius: 8px; color: #ffb4b4; font-size: 13px; }
+    .league { margin: 20px 22px 26px; }
+    .league h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em;
+                 color: #9aa4b5; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+    .league h2 img { width: 16px; height: 16px; border-radius: 3px; object-fit: contain; }
+    a.match { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px;
+              align-items: center; padding: 10px 14px; border: 1px solid #1c232e;
+              border-radius: 10px; margin-bottom: 8px; text-decoration: none; color: inherit;
+              background: #141922; transition: border-color .15s, background .15s; }
+    a.match:hover { border-color: #2f3b4d; background: #17202b; }
+    a.match.live { border-color: #2e4634; }
+    .time { color: #8b93a3; font-variant-numeric: tabular-nums; font-size: 13px; }
+    .teams { min-width: 0; }
+    .teams .names { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .teams .sub { color: #8b93a3; font-size: 12px; }
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+             letter-spacing: .04em; }
+    .badge.live { background: #17351f; color: #52d273; border: 1px solid #26522f; }
+    .badge.score { background: #16222f; color: #9cc3ff; border: 1px solid #24384f; }
+    .badge.off { background: #191d24; color: #66707f; border: 1px solid #232a35; }
+    .empty { margin: 40px 22px; color: #8b93a3; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>808ball fixtures</h1>
+    <span class="meta">{{ count }} matches · {{ domain }} · {{ generated }}</span>
+    <a class="refresh" href="/?refresh=1">refresh</a>
+  </header>
+
+  {% if error %}<div class="error">upstream error: {{ error }}</div>{% endif %}
+  {% if not leagues and not error %}<div class="empty">No fixtures right now.</div>{% endif %}
+
+  {% for league, games in leagues %}
+  <section class="league">
+    <h2>
+      {% if games[0].league_logo %}<img src="{{ games[0].league_logo }}" alt="" loading="lazy">{% endif %}
+      {{ league }}
+    </h2>
+    {% for f in games %}
+    <a class="match {{ 'live' if f.live }}" href="{{ f.path }}">
+      <span class="time">{{ f.kickoff_ts | timefmt }}</span>
+      <span class="teams">
+        <span class="names">{{ f.home }} vs {{ f.away }}</span>
+        <div class="sub">match #{{ f.match_id }}</div>
+      </span>
+      {% if f.has_channel %}
+        <span class="badge live">LIVE</span>
+      {% elif f.state in (1,2,3) %}
+        <span class="badge score">{{ f.home_score }} – {{ f.away_score }}</span>
+      {% else %}
+        <span class="badge off">{{ f.state | statefmt }}</span>
+      {% endif %}
+    </a>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</body>
+</html>

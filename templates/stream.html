@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ match.homeName }} vs {{ match.awayName }} — 808ball</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif;
+           background: #0e1116; color: #e8eaf0; }
+    header { padding: 14px 20px; border-bottom: 1px solid #1f2630; display: flex;
+             align-items: center; gap: 12px; }
+    header a.back { color: #7ab3ff; text-decoration: none; font-size: 14px; }
+    header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+    header .league { color: #8b93a3; font-size: 13px; }
+    main { padding: 20px; max-width: 980px; margin: 0 auto; }
+    .player-wrap { position: relative; background: #000; border-radius: 12px;
+                   overflow: hidden; border: 1px solid #1c232e; aspect-ratio: 16/9; }
+    video { width: 100%; height: 100%; display: block; background: #000; }
+    .channels { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+    .channels button { background: #16222f; color: #cfe0ff; border: 1px solid #24384f;
+                       padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    .channels button.active { background: #1d3a5f; border-color: #3a5f8f; color: #fff; }
+    .status { font-size: 13px; color: #8b93a3; margin-top: 6px; word-break: break-all; }
+    .status code { color: #9cc3ff; }
+    .error { margin: 14px 0; padding: 10px 14px; background: #3a1d22;
+             border: 1px solid #6e2b33; border-radius: 8px; color: #ffb4b4; font-size: 13px; }
+    .hint { color: #66707f; font-size: 12px; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="back" href="/">← fixtures</a>
+    <h1>{{ match.homeName }} vs {{ match.awayName }}</h1>
+    <span class="league">{{ match.leagueEn }}</span>
+  </header>
+
+  <main>
+    <div class="player-wrap">
+      <video id="video" controls autoplay muted playsinline></video>
+    </div>
+
+    {% if error %}<div class="error">could not resolve streams: {{ error }}</div>{% endif %}
+
+    {% if channels %}
+    <div class="channels" id="channels">
+      {% for ch in channels %}
+      <button data-src="{{ ch.proxied }}" data-raw="{{ ch.m3u8 }}"
+              class="{{ 'active' if loop.first }}">{{ ch.title }}</button>
+      {% endfor %}
+    </div>
+    {% else %}
+      {% if not error %}<div class="error">no live channels for this match right now</div>{% endif %}
+    {% endif %}
+
+    <div class="status" id="status">loading…</div>
+    <div class="hint">
+      All .m3u8 / .ts traffic goes through this server (127.0.0.1); the required
+      Referer is attached server-side. Source page:
+      <a style="color:#7ab3ff" href="{{ page_url }}">{{ page_url }}</a>
+    </div>
+  </main>
+
+  <script>
+    const video = document.getElementById('video');
+    const statusEl = document.getElementById('status');
+    const buttons = [...document.querySelectorAll('#channels button')];
+    let hls = null;
+
+    function setStatus(msg) { statusEl.innerHTML = msg; }
+
+    function load(src) {
+      buttons.forEach(b => b.classList.toggle('active', b.dataset.src === src));
+      setStatus('source: <code>' + src + '</code>');
+      if (hls) { hls.destroy(); hls = null; }
+
+      if (window.Hls && Hls.isSupported()) {
+        hls = new Hls({ maxBufferLength: 30, liveSyncDurationCount: 3 });
+        hls.loadSource(src);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+        hls.on(Hls.Events.ERROR, (_e, data) => {
+          if (data.fatal) {
+            setStatus('player error: ' + data.type + ' / ' + data.details);
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
+            else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
+          }
+        });
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        // Safari: native HLS
+        video.src = src;
+        video.addEventListener('loadedmetadata', () => video.play().catch(() => {}), { once: true });
+      } else {
+        setStatus('this browser cannot play HLS');
+      }
+    }
+
+    buttons.forEach(b => b.addEventListener('click', () => load(b.dataset.src)));
+    if (buttons.length) load(buttons[0].dataset.src);
+    else setStatus('no channels');
+  </script>
+</body>
+</html>
