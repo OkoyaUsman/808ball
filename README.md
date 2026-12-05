@@ -10,6 +10,8 @@ Vigenère/rot47 decryption, SHA-256 per-IP URL signing)
 `.ts` segment through itself, attaching the required `Referer`
 - hls.js player in the browser, so everything is same-origin
 
+![808ball-stream-page](templates/screenshot.png)
+
 ## Features
 
 - **Fixture homepage** — today's matches grouped by league with live badges and scores
