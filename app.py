@@ -40,6 +40,7 @@ def timefmt(ts):
 @app.template_filter("statefmt")
 def statefmt(state):
     return {
+        -1: "ended",
         0: "scheduled",
         1: "1st half",
         2: "half time",
@@ -144,6 +145,8 @@ def index():
         error = None
     except Exception as e:  # upstream hiccup: show page with error note
         fixtures, error = [], str(e)
+
+    fixtures = [f for f in fixtures if f["state"] != -1]  # -1 = ended; hide finished matches
 
     leagues = {}
     for f in fixtures:

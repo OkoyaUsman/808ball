@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>808ball — fixtures</title>
+  <title>808ball - fixtures</title>
   <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
@@ -20,7 +20,7 @@
     .league { margin: 20px 22px 26px; }
     .league h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em;
                  color: #9aa4b5; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
-    .league h2 img { width: 16px; height: 16px; border-radius: 3px; object-fit: contain; }
+
     a.match { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px;
               align-items: center; padding: 10px 14px; border: 1px solid #1c232e;
               border-radius: 10px; margin-bottom: 8px; text-decoration: none; color: inherit;
@@ -36,6 +36,8 @@
     .badge.live { background: #17351f; color: #52d273; border: 1px solid #26522f; }
     .badge.score { background: #16222f; color: #9cc3ff; border: 1px solid #24384f; }
     .badge.off { background: #191d24; color: #66707f; border: 1px solid #232a35; }
+    .badge.stream { background: #12303c; color: #6fd6e8; border: 1px solid #1f4a59; }
+    .badges { display: flex; align-items: center; gap: 6px; }
     .empty { margin: 40px 22px; color: #8b93a3; }
   </style>
 </head>
@@ -51,10 +53,7 @@
 
   {% for league, games in leagues %}
   <section class="league">
-    <h2>
-      {% if games[0].league_logo %}<img src="{{ games[0].league_logo }}" alt="" loading="lazy">{% endif %}
-      {{ league }}
-    </h2>
+    <h2>{{ league }}</h2>
     {% for f in games %}
     <a class="match {{ 'live' if f.live }}" href="{{ f.path }}">
       <span class="time">{{ f.kickoff_ts | timefmt }}</span>
@@ -62,13 +61,16 @@
         <span class="names">{{ f.home }} vs {{ f.away }}</span>
         <div class="sub">match #{{ f.match_id }}</div>
       </span>
-      {% if f.has_channel %}
-        <span class="badge live">LIVE</span>
-      {% elif f.state in (1,2,3) %}
-        <span class="badge score">{{ f.home_score }} – {{ f.away_score }}</span>
-      {% else %}
-        <span class="badge off">{{ f.state | statefmt }}</span>
-      {% endif %}
+      <span class="badges">
+        {% if f.live %}<span class="badge stream" title="live stream available">▶ stream</span>{% endif %}
+        {% if f.has_channel %}
+          <span class="badge live">LIVE</span>
+        {% elif f.state in (1,2,3) %}
+          <span class="badge score">{{ f.home_score }} – {{ f.away_score }}</span>
+        {% else %}
+          <span class="badge off">{{ f.state | statefmt }}</span>
+        {% endif %}
+      </span>
     </a>
     {% endfor %}
   </section>

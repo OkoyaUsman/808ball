@@ -244,6 +244,8 @@ def get_fixtures(domain=DEFAULT_DOMAIN, ttl=FIXTURE_TTL, force=False):
             "country_code": m.get("countryCode"),
             "kickoff_ts": (m.get("matchTime_t") or 0) / 1000.0,
             "state": state,
+            # upstream hasChannel is unreliable (false even when channels exist);
+            # 'live' (in-play or flagged) is the useful "stream likely available" signal
             "live": bool(m.get("hasChannel")) or state in LIVE_STATES,
             "has_channel": bool(m.get("hasChannel")),
             "match_type": m.get("matchType"),
