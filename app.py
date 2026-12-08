@@ -193,6 +193,42 @@ def watch(match_id):
     return redirect(url_for("stream", match_id=match_id, team_link=fixture["team_link"], d=domain))
 
 
+@app.route("/multi")
+def multi():
+    """Grid page for watching up to 4 matches at once (slots live in the browser)."""
+    domain = request.args.get("d") or DEFAULT_DOMAIN
+    try:
+        fixtures = [f for f in ball808.get_fixtures(domain) if f["live"] and f["state"] != -1]
+        error = None
+    except Exception as e:
+        fixtures, error = [], str(e)
+    fixtures.sort(key=lambda f: ((f["league"] or "").lower(), f["home"] or ""))
+    return render_template("multi.html", fixtures=fixtures, domain=domain, error=error)
+
+
+@app.route("/api/resolve/<int:match_id>/<team_link>")
+def api_resolve(match_id, team_link):
+    """JSON channels for one match; used by the multiview page (and scripts)."""
+    domain = request.args.get("d") or DEFAULT_DOMAIN
+    page_url = f"https://{domain}/football/{match_id}-{team_link}.html"
+    try:
+        match, channels = _resolve_cached(page_url)
+    except Exception as e:
+        return {"error": str(e)}, 502
+    if not isinstance(match, dict):  # upstream returns "match": null for unknown ids
+        return {"error": "match not found"}, 404
+    return {
+        "match": {"homeName": match.get("homeName"),
+                  "awayName": match.get("awayName"),
+                  "leagueEn": match.get("leagueEn")},
+        "channels": [{
+            "id": ch["channel_id"],
+            "title": f"{ch.get('label') or 'ch' + str(ch['channel_id'])} · {ch.get('resolution') or '?'}p",
+            "proxied": _to_proxy("proxy.m3u8", ch["m3u8"]),
+        } for ch in channels],
+    }
+
+
 def _resolve_cached(page_url):
     now = time.time()
     hit = _resolve_cache.get(page_url)

@@ -27,6 +27,13 @@
               background: #141922; transition: border-color .15s, background .15s; }
     a.match:hover { border-color: #2f3b4d; background: #17202b; }
     a.match.live { border-color: #2e4634; }
+    .matchwrap { display: flex; gap: 8px; align-items: stretch; margin-bottom: 8px; }
+    .matchwrap .match { flex: 1; min-width: 0; margin-bottom: 0; }
+    .multi-add { flex: 0 0 38px; background: #16222f; color: #7ab3ff; border: 1px solid #24384f;
+                 border-radius: 10px; font-size: 17px; line-height: 1; cursor: pointer; }
+    .multi-add:hover { background: #1d3a5f; border-color: #3a5f8f; color: #fff; }
+    .multi-add.added { background: #17351f; color: #52d273; border-color: #26522f; }
+    header a.refresh ~ a.refresh { margin-left: 0; }
     .time { color: #8b93a3; font-variant-numeric: tabular-nums; font-size: 13px; }
     .teams { min-width: 0; }
     .teams .names { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -45,6 +52,7 @@
   <header>
     <h1>808ball fixtures</h1>
     <span class="meta">{{ count }} matches · {{ domain }} · {{ generated }}</span>
+    <a class="refresh" id="multi-link" href="/multi">multiview</a>
     <a class="refresh" href="/?refresh=1">refresh</a>
   </header>
 
@@ -55,6 +63,7 @@
   <section class="league">
     <h2>{{ league }}</h2>
     {% for f in games %}
+    <div class="matchwrap">
     <a class="match {{ 'live' if f.live }}" href="{{ f.path }}">
       <span class="time">{{ f.kickoff_ts | timefmt }}</span>
       <span class="teams">
@@ -72,8 +81,44 @@
         {% endif %}
       </span>
     </a>
+    {% if f.live %}
+    <button class="multi-add" data-id="{{ f.match_id }}" data-link="{{ f.team_link }}"
+            data-label="{{ f.home }} vs {{ f.away }}" title="add to multiview">+</button>
+    {% endif %}
+    </div>
     {% endfor %}
   </section>
   {% endfor %}
+
+<script>
+  (function () {
+    const KEY = 'multi808', MAX = 6;
+    const get = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+    const set = v => localStorage.setItem(KEY, JSON.stringify(v));
+    const link = document.getElementById('multi-link');
+    function sync() {
+      const slots = get();
+      document.querySelectorAll('.multi-add').forEach(b => {
+        const on = slots.some(s => String(s.id) === b.dataset.id);
+        b.classList.toggle('added', on);
+        b.textContent = on ? '−' : '+';
+        b.title = on ? 'remove from multiview' : 'add to multiview';
+      });
+      if (link) link.textContent = slots.length ? 'multiview (' + slots.length + ')' : 'multiview';
+    }
+    document.querySelectorAll('.multi-add').forEach(b => b.addEventListener('click', () => {
+      let slots = get();
+      const id = b.dataset.id;
+      if (slots.some(s => String(s.id) === id)) {
+        slots = slots.filter(s => String(s.id) !== id);
+      } else {
+        if (slots.length >= MAX) { b.title = 'grid is full (max ' + MAX + ')'; return; }
+        slots.push({ id: id, link: b.dataset.link, label: b.dataset.label });
+      }
+      set(slots); sync();
+    }));
+    sync();
+  })();
+</script>
 </body>
 </html>

@@ -29,7 +29,8 @@ Requires Python 3.10+.
 
 ## Usage
 
-- `http://127.0.0.1:8000/` - fixture list; click a match to open the player
+- `http://127.0.0.1:8000/` - fixture list; click a match to open the player, or `+` to add it to multiview
+- `http://127.0.0.1:8000/multi` - multiview grid: watch up to 6 matches at once (3×2, grid persists in the browser)
 - `http://127.0.0.1:8000/stream/<matchId>/<teamLink>` - direct stream page
 - `http://127.0.0.1:8000/watch/<matchId>` - redirect to canonical stream page
 

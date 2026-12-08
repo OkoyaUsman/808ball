@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>multiview — 808ball</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif;
+           background: #0e1116; color: #e8eaf0; display: flex; flex-direction: column;
+           overflow: hidden; }
+    header { padding: 14px 20px; border-bottom: 1px solid #1f2630; display: flex;
+             align-items: center; gap: 12px; flex: 0 0 auto; }
+    header a.back { color: #7ab3ff; text-decoration: none; font-size: 14px; }
+    header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+    header .meta { color: #8b93a3; font-size: 13px; }
+    header .spacer { margin-left: auto; }
+    main { padding: 16px 20px; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .addbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px;
+              flex: 0 0 auto; }
+    .addbar select { background: #141922; color: #e8eaf0; border: 1px solid #24384f;
+                     border-radius: 8px; padding: 7px 10px; max-width: 420px; font: inherit; }
+    .btn { background: #16222f; color: #cfe0ff; border: 1px solid #24384f; padding: 7px 12px;
+           border-radius: 8px; cursor: pointer; font-size: 13px; }
+    .btn:hover { background: #1d3a5f; border-color: #3a5f8f; }
+    #add-status { color: #8b93a3; font-size: 13px; }
+    .error { margin: 0 0 14px; padding: 10px 14px; background: #3a1d22;
+             border: 1px solid #6e2b33; border-radius: 8px; color: #ffb4b4; font-size: 13px; }
+    #grid { display: grid; gap: 12px; flex: 1; min-height: 0; }
+    #grid.n1 { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+    #grid.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+    #grid.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+    #grid.n4 { grid-template-columns: repeat(2, minmax(0, 1fr));
+               grid-template-rows: repeat(2, minmax(0, 1fr)); }
+    #grid.n5, #grid.n6 { grid-template-columns: repeat(3, minmax(0, 1fr));
+                         grid-template-rows: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 760px) {
+      #grid.n2 { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+      #grid.n3 { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+      #grid.n4 { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(4, minmax(0, 1fr)); }
+      #grid.n5 { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(5, minmax(0, 1fr)); }
+      #grid.n6 { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(6, minmax(0, 1fr)); }
+    }
+    .slot { border: 1px solid #1c232e; border-radius: 12px; overflow: hidden; background: #141922;
+            display: flex; flex-direction: column; min-height: 0; }
+    .slot-bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; flex: 0 0 auto; }
+    .slot-title { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden;
+                  text-overflow: ellipsis; flex: 1; min-width: 0; }
+    .slot-bar select { background: #0e1116; color: #cfe0ff; border: 1px solid #24384f;
+                       border-radius: 6px; font-size: 12px; padding: 3px 6px; max-width: 160px; }
+    .slot-bar button { background: #16222f; color: #cfe0ff; border: 1px solid #24384f;
+                       border-radius: 6px; font-size: 12px; padding: 3px 8px; cursor: pointer; }
+    .slot-bar button:hover { background: #1d3a5f; border-color: #3a5f8f; }
+    .slot video { width: 100%; height: 100%; flex: 1; min-height: 0; display: block;
+                  background: #000; object-fit: contain; }
+    .slot-status { font-size: 12px; color: #8b93a3; padding: 6px 10px; flex: 0 0 auto; }
+    .slot-status:empty { display: none; }
+    .hint { color: #66707f; font-size: 12px; margin-top: 14px; flex: 0 0 auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="back" href="/">← fixtures</a>
+    <h1>multiview</h1>
+    <span class="meta" id="count"></span>
+    <span class="spacer"></span>
+    <button class="btn" id="clear">clear all</button>
+  </header>
+
+  <main>
+    <div class="addbar">
+      {% if fixtures %}
+      <select id="picker">
+        <option value="">add a live match…</option>
+        {% for f in fixtures %}
+        <option value="{{ f.match_id }}|{{ f.team_link }}|{{ f.home }} vs {{ f.away }}">{{ f.home }} vs {{ f.away }} · {{ f.league }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn" id="add">+ add to grid</button>
+      {% else %}
+      <span class="meta">no live matches right now</span>
+      {% endif %}
+      <span id="add-status"></span>
+    </div>
+
+    {% if error %}<div class="error">upstream error: {{ error }}</div>{% endif %}
+
+    <div id="grid"></div>
+
+    <div class="hint">
+      Up to 6 matches at once. Videos start muted — use the sound button on each.
+      Your grid is remembered in this browser.
+    </div>
+  </main>
+
+  <script>
+    const KEY = 'multi808', MAX = 6;
+    const grid = document.getElementById('grid');
+    const picker = document.getElementById('picker');
+    const addStatus = document.getElementById('add-status');
+
+    const getSlots = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+    const saveSlots = v => localStorage.setItem(KEY, JSON.stringify(v));
+
+    function layout() {
+      const n = grid.children.length;
+      grid.className = n ? 'n' + Math.min(n, MAX) : '';
+      document.getElementById('count').textContent = n ? n + '/' + MAX : '';
+    }
+
+    function flash(msg) {
+      addStatus.textContent = msg;
+      setTimeout(() => { if (addStatus.textContent === msg) addStatus.textContent = ''; }, 2500);
+    }
+
+    function addSlot(slot) {
+      const slots = getSlots();
+      if (slots.some(s => String(s.id) === String(slot.id))) { flash('already in the grid'); return; }
+      if (slots.length >= MAX) { flash('grid is full (max ' + MAX + ')'); return; }
+      slots.push(slot);
+      saveSlots(slots);
+      mount(slot);
+      layout();
+    }
+
+    function removeSlot(id, el) {
+      saveSlots(getSlots().filter(s => String(s.id) !== String(id)));
+      if (el._hls) el._hls.destroy();
+      el.remove();
+      layout();
+    }
+
+    function mount(slot) {
+      const el = document.createElement('div');
+      el.className = 'slot';
+      el.innerHTML =
+        '<div class="slot-bar">' +
+        '  <span class="slot-title"></span>' +
+        '  <select class="chan" hidden></select>' +
+        '  <button class="sound" title="toggle sound">unmute</button>' +
+        '  <button class="rm" title="remove">×</button>' +
+        '</div>' +
+        '<video muted autoplay playsinline controls></video>' +
+        '<div class="slot-status">resolving…</div>';
+      el.querySelector('.slot-title').textContent = slot.label || ('match ' + slot.id);
+      grid.appendChild(el);
+
+      const video = el.querySelector('video');
+      const statusEl = el.querySelector('.slot-status');
+      const chanSel = el.querySelector('.chan');
+
+      el.querySelector('.rm').onclick = () => removeSlot(slot.id, el);
+      const soundBtn = el.querySelector('.sound');
+      soundBtn.onclick = () => {
+        video.muted = !video.muted;
+        soundBtn.textContent = video.muted ? 'unmute' : 'mute';
+      };
+
+      fetch('/api/resolve/' + slot.id + '/' + encodeURIComponent(slot.link || 'x'))
+        .then(r => r.json().then(j => ({ ok: r.ok, j })))
+        .then(({ ok, j }) => {
+          if (!ok || j.error) { statusEl.textContent = 'resolve failed: ' + (j.error || 'upstream'); return; }
+          const m = j.match || {};
+          const name = [m.homeName, m.awayName].filter(Boolean).join(' vs ');
+          if (name) el.querySelector('.slot-title').textContent = name;
+          if (!j.channels || !j.channels.length) { statusEl.textContent = 'no live channels right now'; return; }
+          j.channels.forEach((c, i) => {
+            const o = document.createElement('option');
+            o.value = c.proxied;
+            o.textContent = c.title || ('channel ' + (i + 1));
+            chanSel.appendChild(o);
+          });
+          if (j.channels.length > 1) {
+            chanSel.hidden = false;
+            chanSel.onchange = () => play(chanSel.value);
+          }
+          play(j.channels[0].proxied);
+        })
+        .catch(e => { statusEl.textContent = 'resolve error: ' + e; });
+
+      function play(src) {
+        statusEl.textContent = '';
+        if (el._hls) { el._hls.destroy(); el._hls = null; }
+        if (window.Hls && Hls.isSupported()) {
+          const hls = new Hls({ maxBufferLength: 30, liveSyncDurationCount: 3 });
+          el._hls = hls;
+          hls.loadSource(src);
+          hls.attachMedia(video);
+          hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+          hls.on(Hls.Events.ERROR, (_e, d) => {
+            if (d.fatal) {
+              statusEl.textContent = 'player error: ' + d.details;
+              if (d.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
+              else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
+            }
+          });
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+          video.src = src;  // Safari: native HLS
+          video.play().catch(() => {});
+        } else {
+          statusEl.textContent = 'this browser cannot play HLS';
+        }
+      }
+    }
+
+    if (picker) {
+      document.getElementById('add').onclick = () => {
+        const v = picker.value;
+        if (!v) return;
+        const parts = v.split('|');
+        addSlot({ id: parts[0], link: parts[1], label: parts.slice(2).join('|') });
+        picker.value = '';
+      };
+    }
+    document.getElementById('clear').onclick = () => {
+      saveSlots([]);
+      [...grid.children].forEach(el => { if (el._hls) el._hls.destroy(); });
+      grid.innerHTML = '';
+      layout();
+    };
+
+    getSlots().slice(0, MAX).forEach(mount);
+    layout();
+  </script>
+</body>
+</html>
