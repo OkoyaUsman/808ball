@@ -40,7 +40,6 @@ import string
 import time
 import urllib.parse
 import urllib.request
-
 from Crypto.Cipher import AES
 
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36"
@@ -165,13 +164,11 @@ def sign_template(template, ip_headers):
     vis = sig(mask_ip(ip_headers.get("ip-src")))
     vvs = sig(ip_headers.get("ip-src-city"))
     vas = sig(ip_headers.get("ip-src-asnum"))
-    blob = urllib.parse.quote(
-        f"auth={auth}&cid={cid}&_v=2&_r={r}&_vis={vis}&_vvs={vvs}&_vas={vas}", safe="")
+    blob = urllib.parse.quote(f"auth={auth}&cid={cid}&_v=2&_r={r}&_vis={vis}&_vvs={vvs}&_vas={vas}", safe="")
     return template.replace(auth, blob)
 
 
-def resolve(page_url=None, match_id=None, domain=None,
-            country=None, continent=None, skpt_num="3rd"):
+def resolve(page_url=None, match_id=None, domain=None, country=None, continent=None, skpt_num="3rd"):
     match_id, domain = parse_match(page_url, match_id, domain)
     if not country or not continent:
         country, continent = detect_geo()
@@ -219,8 +216,7 @@ def get_fixtures(domain=DEFAULT_DOMAIN, ttl=FIXTURE_TTL, force=False):
     ):
         return _fixture_cache["data"]
 
-    url = f"{API}/api/merge/schedules?d={domain}&lang=1"
-    with http_get(url, f"https://{domain}/") as r:
+    with http_get(f"{API}/api/merge/schedules?d={domain}&lang=1", f"https://{domain}/") as r:
         payload = json.loads(r.read())
 
     fixtures = []
